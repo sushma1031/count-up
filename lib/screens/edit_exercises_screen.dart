@@ -40,6 +40,7 @@ class EditExercisesScreen extends StatefulWidget {
 class _EditExercisesScreenState extends State<EditExercisesScreen> {
   late final List<Exercise> _exercises = List.of(widget.exercises);
   late int? _breakSeconds = widget.breakSeconds;
+  bool _isSaving = false;
 
   bool get _hasChanges =>
       !listEquals(widget.exercises, _exercises) || _breakSeconds != widget.breakSeconds;
@@ -98,11 +99,25 @@ class _EditExercisesScreenState extends State<EditExercisesScreen> {
   }
 
   Future<void> _save() async {
-    if (_hasChanges) {
-      await widget.updateWorkout(widget.workoutKey,
-          exercises: List.of(_exercises), breakSeconds: _breakSeconds);
+    if (!_hasChanges) {
+      Navigator.of(context).pop();
+      return;
     }
-    if (mounted) Navigator.of(context).pop();
+    setState(() => _isSaving = true);
+    Workout? saved;
+    try {
+      saved = await widget.updateWorkout(widget.workoutKey,
+          exercises: List.of(_exercises), breakSeconds: _breakSeconds);
+    } on Exception catch (e) {
+      debugPrint('Error: Could not save exercises: $e');
+    }
+    if (!mounted) return;
+    if (saved == null) {
+      setState(() => _isSaving = false);
+      _showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).saveFailedError)));
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   void _onPopInvoked(bool didPop, Object? result) async {
@@ -191,7 +206,7 @@ class _EditExercisesScreenState extends State<EditExercisesScreen> {
                   padding: const EdgeInsets.only(right: 12),
                   child: FilledButton(
                     style: FilledButton.styleFrom(visualDensity: VisualDensity(vertical: -1)),
-                    onPressed: _save,
+                    onPressed: _isSaving ? null : _save,
                     child: Text(l10n.saveBtn),
                   ),
                 ),

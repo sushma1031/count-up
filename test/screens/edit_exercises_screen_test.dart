@@ -88,6 +88,17 @@ void main() {
     expect(editor.writes, isEmpty, reason: 'delete + undo is not a change');
   });
 
+  testWidgets('failed save shows an error and keeps the screen open with edits', (tester) async {
+    await _EditorHarness(failSave: true).pump(tester);
+
+    await _swipeDelete(tester, 'Push-ups');
+    await _save(tester);
+
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+    expect(find.byType(EditExercisesScreen), findsOneWidget);
+    expect(find.text('Push-ups'), findsNothing);
+  });
+
   testWidgets('a deletion is saved when not undone', (tester) async {
     final editor = await _EditorHarness().pump(tester);
 
@@ -318,6 +329,7 @@ class _EditorHarness {
   final int? breakSeconds;
   final bool confirmDiscard;
   final bool initiallyOpenSheet;
+  final bool failSave;
   final writes = <({List<Exercise> exercises, int? breakSeconds})>[];
   late final List<String> _originalValues;
   int popPrompts = 0;
@@ -326,7 +338,8 @@ class _EditorHarness {
       {List<Exercise>? exercises,
       this.breakSeconds,
       this.confirmDiscard = false,
-      this.initiallyOpenSheet = false})
+      this.initiallyOpenSheet = false,
+      this.failSave = false})
       : exercises = exercises ?? _defaultExercises() {
     _originalValues = _values;
   }
@@ -351,7 +364,7 @@ class _EditorHarness {
               updateWorkout: (key, {required exercises, required breakSeconds}) async {
                 expect(key, 42);
                 writes.add((exercises: exercises, breakSeconds: breakSeconds));
-                return Workout('w', exercises, breakSeconds);
+                return failSave ? null : Workout('w', exercises, breakSeconds);
               },
               onPop: () async {
                 popPrompts++;
