@@ -217,5 +217,25 @@ void main() {
       expect(fullBody['exercises'][0]['type'], 'duration');
       expect(fullBody['exercises'][1]['type'], 'rep');
     });
+
+    test('keeps workouts whose file names would collide or be empty', () {
+      final workouts = [
+        Workout("Leg Day", [DurationExercise("Squats", 30)]),
+        Workout("leg day", [DurationExercise("Lunges", 30)]),
+        Workout("Leg Day?", [DurationExercise("Calf Raises", 30)]),
+        Workout("???", [DurationExercise("Plank", 30)]),
+        Workout(".hidden", [DurationExercise("Burpees", 30)]),
+      ];
+
+      final archive = ZipDecoder().decodeBytes(buildWorkoutsZipBytes(workouts));
+
+      expect(archive.files.map((f) => f.name), [
+        'leg-day.json',
+        'leg-day-1.json',
+        'leg-day-2.json',
+        'workout.json',
+        'hidden.json',
+      ]);
+    });
   });
 }
