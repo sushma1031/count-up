@@ -138,6 +138,13 @@ class MockStorageService implements StorageService<List<Workout>> {
     return Future.value();
   }
 
+  Future<void> deleteWorkouts(Iterable<int> keys) async {
+    writes++;
+    keys.forEach(workoutsMap.remove);
+    _notify();
+    return Future.value();
+  }
+
   Future<void> close() async {
     workoutsMap = {};
     _notify();

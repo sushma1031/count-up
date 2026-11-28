@@ -21,6 +21,7 @@ abstract class StorageService<T> {
   Future<Workout?> updateWorkout(int key,
       {required List<Exercise> exercises, required int? breakSeconds});
   Future<void> deleteWorkout(int key);
+  Future<void> deleteWorkouts(Iterable<int> keys);
   Future<void> close();
   Future<void> clear();
   Future<void> delete();

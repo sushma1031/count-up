@@ -6,18 +6,32 @@ import 'package:count_up/gen/l10n/app_localizations.dart';
 class WorkoutCard extends StatelessWidget {
   final WorkoutDisplay workout;
   final void Function() onTap;
-  const WorkoutCard({super.key, required this.workout, required this.onTap});
+  final void Function()? onLongPress;
+  final bool selectable;
+  final bool selected;
+  const WorkoutCard(
+      {super.key,
+      required this.workout,
+      required this.onTap,
+      this.onLongPress,
+      this.selectable = false,
+      this.selected = false});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final totalDuration = workout.totalDuration;
-    Color primary = Theme.of(context).colorScheme.primary.withValues(alpha: 0.08);
-    Color darkBase = Theme.of(context).colorScheme.surface;
+    final colorScheme = Theme.of(context).colorScheme;
+    Color primary = colorScheme.primary.withValues(alpha: 0.08);
+    Color darkBase = colorScheme.surface;
     return Card(
       margin: EdgeInsets.zero,
       color:
           ElevationOverlay.colorWithOverlay(darkBase, Theme.of(context).colorScheme.onSurface, 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: selected ? BorderSide(color: colorScheme.primary, width: 1.5) : BorderSide.none,
+      ),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
@@ -35,6 +49,9 @@ class WorkoutCard extends StatelessWidget {
         child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
+            onLongPress: onLongPress,
+            splashFactory: selectable ? NoSplash.splashFactory : null,
+            highlightColor: selectable ? Colors.transparent : null,
             child: Container(
                 padding: EdgeInsets.fromLTRB(15, 25, 15, 15),
                 child: Column(
@@ -43,9 +60,17 @@ class WorkoutCard extends StatelessWidget {
                   children: [
                     Padding(
                       padding: EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        workout.name,
-                        style: TextStyle(fontSize: 25, fontFamily: Assets.fontEthosNova),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              workout.name,
+                              style: TextStyle(fontSize: 25, fontFamily: Assets.fontEthosNova),
+                            ),
+                          ),
+                          if (selectable) Checkbox(value: selected, onChanged: (_) => onTap()),
+                        ],
                       ),
                     ),
                     Row(

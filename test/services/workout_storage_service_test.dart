@@ -129,6 +129,14 @@ Future<void> main() async {
     expect(workouts.length, 1);
     expect(workouts.where((e) => e.name == "Biceps").length, 0);
   });
+  test('deletes multiple workouts successfully', () async {
+    await db.clear();
+    await db.addManyEmptyWorkouts(['Abs', 'Thighs', 'Biceps']);
+    final keys = db.getWorkoutEntries().map((e) => e.key).toList();
+
+    await db.deleteWorkouts([keys[0], keys[2]]);
+    expect(db.getAllWorkoutNames(), ['Thighs']);
+  });
   test('deletes box successfully', () async {
     await db.loadData();
     await db.delete();

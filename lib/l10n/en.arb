@@ -17,7 +17,7 @@
   "soundSettingLabel": "Sound",
   "workoutNoLongerAvailable": "Error: Workout no longer available.",
   "dangerZoneTitle": "Danger Zone",
-  "confirmDeleteWorkouts": "Are you sure you want to delete {count} workouts? This action is irreversible.",
+  "confirmDeleteWorkouts": "{count, plural, =1{Are you sure you want to delete 1 workout?} other{Are you sure you want to delete {count} workouts?}} This action is irreversible.",
   "@confirmDeleteWorkouts": {
     "placeholders": {
       "count": {
@@ -31,7 +31,14 @@
   "cancelBtn": "Cancel",
   "discardBtn": "Discard",
   "deleteBtn": "Delete",
-  "deleteAllBtn": "Delete All",
+  "deleteCountBtn": "Delete {count}",
+  "@deleteCountBtn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importErrorInvalidJson": "Invalid file format.",
   "importErrorInvalidWorkoutData": "One or more fields contain invalid or unexpected values.",
   "importErrorUnsupportedExerciseType": "Unsupported exercise type: {type}",
@@ -98,7 +105,19 @@
   "importWorkoutMenuItem": "Import Workout",
   "importBulkMenuItem": "Import Bulk",
   "exportBulkMenuItem": "Export Bulk",
-  "deleteAllMenuItem": "Delete All",
+  "deleteWorkoutsMenuItem": "Delete Workouts",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAllTooltip": "Select all",
+  "clearSelectionTooltip": "Clear selection",
+  "exitSelectionTooltip": "Cancel selection",
+  "deleteSelectedTooltip": "Delete selected",
   "exportAllGenericError": "Error: Something went wrong.",
   "unsavedChangesTitle": "Unsaved Changes!",
   "discardChangesConfirm": "Are you sure you want to discard all changes?",

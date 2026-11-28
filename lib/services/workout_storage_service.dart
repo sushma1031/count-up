@@ -121,6 +121,10 @@ class WorkoutStorageService implements StorageService<Box<Workout>> {
     await workouts.delete(key);
   }
 
+  Future<void> deleteWorkouts(Iterable<int> keys) async {
+    await workouts.deleteAll(keys);
+  }
+
   Future<void> close() async {
     await workouts.close();
   }

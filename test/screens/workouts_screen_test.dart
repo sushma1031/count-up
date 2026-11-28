@@ -94,16 +94,68 @@ void main() {
     expect(mockDB.getAllWorkoutNames(), isNot(contains('Biceps')));
   });
 
-  testWidgets('clears workouts correctly', (tester) async {
+  Future<void> confirmDelete(WidgetTester tester, int count) async {
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byType(DangerConfirmDialog), matching: find.text('Delete $count')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('deletes all workouts via select all', (tester) async {
     await tester.pumpWidget(screen);
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete All'));
+    await tester.tap(find.text('Delete Workouts'));
     await tester.pumpAndSettle();
-    await tester.tap(
-        find.descendant(of: find.byType(DangerConfirmDialog), matching: find.text('Delete All')));
-    await tester.pumpAndSettle();
+
+    expect(find.text('0 selected'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    await tester.tap(find.byTooltip('Select all'));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    await confirmDelete(tester, 2);
     expect(find.byType(WorkoutCard), findsNothing);
+    expect(find.text('Workouts'), findsOneWidget);
+  });
+
+  testWidgets('long press selects a workout and deletes only selected', (tester) async {
+    await tester.pumpWidget(screen);
+    await tester.longPress(find.text('Abs'));
+    await tester.pump();
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await confirmDelete(tester, 1);
+    expect(find.text('Abs'), findsNothing);
+    expect(find.text('Thighs'), findsOneWidget);
+  });
+
+  testWidgets('tapping a card in selection mode toggles it instead of opening', (tester) async {
+    await tester.pumpWidget(screen);
+    await tester.longPress(find.text('Abs'));
+    await tester.pump();
+    await tester.tap(find.text('Thighs'));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    await tester.tap(find.text('Abs'));
+    await tester.pump();
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byType(ExercisesScreen), findsNothing);
+  });
+
+  testWidgets('cancelling selection keeps workouts', (tester) async {
+    await tester.pumpWidget(screen);
+    await tester.longPress(find.text('Abs'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+
+    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(WorkoutCard), findsNWidgets(2));
   });
 
   testWidgets('updates sound volume from settings', (tester) async {
