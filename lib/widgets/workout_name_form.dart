@@ -28,6 +28,7 @@ class _WorkoutNameFormState<T extends Object> extends State<WorkoutNameForm<T>> 
   late final TextEditingController _controller = TextEditingController(text: widget.initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
   bool _saveFailed = false;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -36,14 +37,26 @@ class _WorkoutNameFormState<T extends Object> extends State<WorkoutNameForm<T>> 
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
+
     // clear previous fail
     if (_saveFailed) setState(() => _saveFailed = false);
 
     if (!_formKey.currentState!.validate()) return;
-    final result = await widget.onSubmit(_controller.text);
+    setState(() => _isSubmitting = true);
+
+    T? result;
+    try {
+      result = await widget.onSubmit(_controller.text);
+    } on Exception catch (e) {
+      debugPrint('Error: Could not save workout name: $e');
+    }
     if (!mounted) return;
     if (result == null) {
-      setState(() => _saveFailed = true);
+      setState(() {
+        _saveFailed = true;
+        _isSubmitting = false;
+      });
     } else {
       Navigator.pop(context, result);
     }
@@ -115,7 +128,7 @@ class _WorkoutNameFormState<T extends Object> extends State<WorkoutNameForm<T>> 
                       ])),
               const SizedBox(height: _buttonGap),
               FilledButton(
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 child: Text(widget.submitLabel),
               )
             ]));

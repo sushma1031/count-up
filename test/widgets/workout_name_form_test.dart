@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:count_up/widgets/workout_name_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,15 +85,34 @@ void main() {
     expect(find.text('Could not save. Please try again.'), findsNothing);
     expect(find.text('Please enter a name'), findsOneWidget);
   });
+
+  testWidgets('disable repeated submits while a save is in progress', (tester) async {
+    final form = _FormHarness(pendingSave: Completer<void>());
+    await form.pump(tester);
+
+    await tester.enterText(find.byType(TextFormField), 'Core');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+
+    expect(form.submitted, ['Core']);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+
+    form.pendingSave!.complete();
+    await tester.pumpAndSettle();
+    expect(form.dialogResult, 'result:Core');
+  });
 }
 
 class _FormHarness {
   final String initial;
   bool failSave;
+  final Completer<void>? pendingSave;
   final submitted = <String>[];
   Object? dialogResult;
 
-  _FormHarness({this.initial = '', this.failSave = false});
+  _FormHarness({this.initial = '', this.failSave = false, this.pendingSave});
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(localizedApp(const SizedBox()));
@@ -105,6 +126,7 @@ class _FormHarness {
           existingNames: const ['Abs', 'Legs'],
           onSubmit: (name) async {
             submitted.add(name);
+            await pendingSave?.future;
             return failSave ? null : 'result:$name';
           },
         ),
