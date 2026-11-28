@@ -8,13 +8,14 @@ import 'package:count_up/widgets/settings_dialog.dart';
 import 'package:count_up/widgets/danger_confirm_dialog.dart';
 import 'package:count_up/utils/error_formatters.dart';
 import 'package:count_up/widgets/icon_text_item.dart';
+import 'package:count_up/widgets/import_failures_dialog.dart';
 import '../widgets/workout_name_form.dart';
 import '../services/storage_service.dart';
 import '../services/workout_backup_service.dart';
 import '../state/settings_provider.dart';
 import 'package:count_up/gen/l10n/app_localizations.dart';
 
-enum WorkoutCollectionAction { deleteAll, importWorkout, exportAll }
+enum WorkoutCollectionAction { deleteAll, importWorkout, importBulk, exportBulk }
 
 class WorkoutsScreen extends StatelessWidget {
   final StorageService db;
@@ -55,6 +56,10 @@ class WorkoutsScreen extends StatelessWidget {
     if (confirmed) await db.clear();
   }
 
+  void _showSnackbar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _showErrorSnackbar(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context).errorWithMessage(message))),
@@ -88,23 +93,42 @@ class WorkoutsScreen extends StatelessWidget {
                 onSelected: (value) async {
                   switch (value) {
                     case WorkoutCollectionAction.importWorkout:
-                      switch (await _backup.importWorkout()) {
+                      final result = await _backup.importWorkout();
+                      if (!context.mounted) return;
+
+                      switch (result) {
                         case ImportSuccess(:final workoutKey):
                           _goToWorkout(context, workoutKey);
-                        case ImportFailure(:final error):
-                          _showErrorSnackbar(context, importErrorMessage(context, error));
-                        case ImportUnknownExerciseType(:final type):
-                          _showErrorSnackbar(context,
-                              AppLocalizations.of(context).importErrorUnknownExerciseType(type));
+                        case ImportFailure failure:
+                          _showErrorSnackbar(context, importErrorMessage(context, failure));
                         case ImportCancelled():
+                          break;
+                      }
+                      break;
+                    case WorkoutCollectionAction.importBulk:
+                      final result = await _backup.importBulkWorkouts();
+                      if (!context.mounted) return;
+
+                      switch (result) {
+                        case ImportBulkCompleted(importedCount: 0, failures: []):
+                          _showSnackbar(context, l10n.importBulkNoWorkouts);
+                        case ImportBulkCompleted(:final importedCount, failures: []):
+                          _showSnackbar(context, l10n.importBulkSuccess(importedCount));
+                        case ImportBulkCompleted(:final importedCount, :final failures):
+                          ImportFailuresDialog.show(context,
+                              importedCount: importedCount, failures: failures);
+                        case ImportBulkFailure(:final reason):
+                          _showErrorSnackbar(context, importErrorMessage(context, reason));
+                        case ImportBulkCancelled():
                           break;
                       }
                       break;
                     case WorkoutCollectionAction.deleteAll:
                       _confirmAndDeleteAllWorkouts(context);
                       break;
-                    case WorkoutCollectionAction.exportAll:
-                      var error = await _backup.exportAllWorkouts();
+                    case WorkoutCollectionAction.exportBulk:
+                      var error = await _backup.exportBulkWorkouts();
+                      if (!context.mounted) return;
                       if (error != null) {
                         _showErrorSnackbar(context, exportErrorMessage(context, error));
                       }
@@ -117,8 +141,13 @@ class WorkoutsScreen extends StatelessWidget {
                         value: WorkoutCollectionAction.importWorkout,
                       ),
                       PopupMenuItem<WorkoutCollectionAction>(
-                        child: IconTextItem(icon: Icons.download, text: l10n.exportAllMenuItem),
-                        value: WorkoutCollectionAction.exportAll,
+                        child: IconTextItem(
+                            icon: Icons.drive_folder_upload, text: l10n.importBulkMenuItem),
+                        value: WorkoutCollectionAction.importBulk,
+                      ),
+                      PopupMenuItem<WorkoutCollectionAction>(
+                        child: IconTextItem(icon: Icons.download, text: l10n.exportBulkMenuItem),
+                        value: WorkoutCollectionAction.exportBulk,
                       ),
                       PopupMenuItem<WorkoutCollectionAction>(
                         child: IconTextItem(icon: Icons.delete_sweep, text: l10n.deleteAllMenuItem),
@@ -130,11 +159,11 @@ class WorkoutsScreen extends StatelessWidget {
         floatingActionButton: FloatingActionButton(
           child: Icon(Icons.add),
           onPressed: () async {
-            var workoutKey = await showDialog(
+            var workoutKey = await showDialog<int>(
               context: context,
               builder: (BuildContext context) {
                 return AlertDialog(
-                  content: WorkoutNameForm(
+                  content: WorkoutNameForm<int>(
                     initial: '',
                     label: l10n.newWorkoutLabel,
                     submitLabel: l10n.addBtn,

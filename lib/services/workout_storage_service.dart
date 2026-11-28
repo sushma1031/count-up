@@ -52,33 +52,32 @@ class WorkoutStorageService implements StorageService<Box<Workout>> {
     return workouts.get(key)!.exercises;
   }
 
-  Future<int> addWorkout(Workout workout) async {
+  Future<int?> addWorkout(Workout workout) async {
     try {
       return await workouts.add(workout);
     } on Exception catch (ex, stackTrace) {
       debugPrint('Error: Could not add workout: $ex\n$stackTrace');
     }
-    return -1;
+    return null;
   }
 
   Future<int> addManyWorkouts(List<Workout> workouts) async {
     int addedCount = 0;
     for (Workout wkt in workouts) {
-      int result = await addWorkout(wkt);
-      if (result != -1) addedCount++;
+      var result = await addWorkout(wkt);
+      if (result != null) addedCount++;
     }
     return addedCount;
   }
 
-  Future<int> addEmptyWorkout(String name) async {
+  Future<int?> addEmptyWorkout(String name) async {
     return addWorkout(Workout(name, []));
   }
 
   Future<int> addManyEmptyWorkouts(List<String> names) async {
     int addedCount = 0;
     for (String name in names) {
-      int result = await addEmptyWorkout(name);
-      if (result != -1) addedCount++;
+      if (await addEmptyWorkout(name) != null) addedCount++;
     }
     return addedCount;
   }

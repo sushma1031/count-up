@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:count_up/gen/l10n/app_localizations.dart';
 import 'package:count_up/utils/errors.dart';
 import 'package:count_up/models/import_result.dart';
-import 'package:count_up/utils/workout_constants.dart';
 
 String errorMessageFor(BuildContext context, AppError error) {
   final l10n = AppLocalizations.of(context);
@@ -12,13 +11,16 @@ String errorMessageFor(BuildContext context, AppError error) {
   };
 }
 
-String importErrorMessage(BuildContext context, ImportError error) {
+String importErrorMessage(BuildContext context, ImportFailure failure) {
   final l10n = AppLocalizations.of(context);
-  return switch (error) {
-    ImportError.format => l10n.importErrorFormat,
-    ImportError.type => l10n.importErrorType,
-    ImportError.exerciseLimit => l10n.workoutExerciseLimitError(maxExercisesPerWorkout),
-    ImportError.unknown => l10n.importErrorUnknown,
+  return switch (failure) {
+    ImportInvalidJson() => l10n.importErrorInvalidJson,
+    ImportInvalidWorkout() => l10n.importErrorInvalidWorkoutData,
+    ImportExerciseLimitExceeded(:final count, :final limit) =>
+      l10n.importErrorExerciseLimitExceeded(count, limit),
+    ImportUnsupportedExerciseType(:final type) => l10n.importErrorUnsupportedExerciseType(type),
+    ImportInvalidArchive() => l10n.importErrorInvalidArchive,
+    ImportUnexpectedError() => l10n.importErrorUnexpected,
   };
 }
 

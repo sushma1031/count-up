@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -33,25 +35,84 @@ class WorkoutBackupService {
   Future<ImportResult> importWorkoutJson(String workoutJson) async {
     try {
       var workout = importFromJson(workoutJson);
-      if (workout.exercises.length > maxExercisesPerWorkout) {
-        return const ImportFailure(ImportError.exerciseLimit);
+      final exerciseCount = workout.exercises.length;
+      if (exerciseCount > maxExercisesPerWorkout) {
+        return ImportExerciseLimitExceeded(count: exerciseCount, limit: maxExercisesPerWorkout);
       }
-      workout.name =
-          getUniqueWorkoutName(db.getAllWorkoutNames(), workout.name);
-      return ImportSuccess(await db.addWorkout(workout));
+      workout.name = getUniqueWorkoutName(db.getAllWorkoutNames(), workout.name);
+      final workoutKey = await db.addWorkout(workout);
+      if (workoutKey == null) return const ImportUnexpectedError();
+      return ImportSuccess(workoutKey);
     } on UnknownExerciseTypeException catch (e) {
       print('Unknown exercise type: $e');
-      return ImportUnknownExerciseType(e.type);
+      return ImportUnsupportedExerciseType(e.type);
     } on FormatException catch (e) {
       print('Invalid JSON: $e');
-      return const ImportFailure(ImportError.format);
+      return const ImportInvalidJson();
     } on TypeError catch (e) {
       print('Type error: $e');
-      return const ImportFailure(ImportError.type);
+      return const ImportInvalidWorkout();
     } catch (e) {
       print('Unexpected error: $e');
-      return const ImportFailure(ImportError.unknown);
+      return const ImportUnexpectedError();
     }
+  }
+
+  Future<ImportBulkResult> importBulkWorkouts() async {
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['zip'],
+    );
+    if (picked == null) {
+      return const ImportBulkCancelled();
+    }
+    try {
+      final zipBytes = await File(picked.path!).readAsBytes();
+      return await importBulkWorkoutsZip(zipBytes);
+    } on FileSystemException catch (e) {
+      print('File system error: $e');
+      return const ImportBulkFailure(ImportUnexpectedError());
+    }
+  }
+
+  /// Imports all valid workout files from the provided zipfile.
+  Future<ImportBulkResult> importBulkWorkoutsZip(List<int> zipBytes) async {
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeBytes(zipBytes);
+    } catch (e) {
+      print('Invalid ZIP: $e');
+      return const ImportBulkFailure(ImportInvalidArchive());
+    }
+
+    var importedCount = 0;
+    final failures = <FileImportFailure>[];
+    for (final file in archive.files.where(_isJsonFile)) {
+      final result = await _importArchiveFile(file);
+      if (result is ImportFailure) {
+        failures.add(FileImportFailure(file.name, result));
+      } else {
+        importedCount++;
+      }
+    }
+    return ImportBulkCompleted(importedCount, failures);
+  }
+
+  Future<ImportResult> _importArchiveFile(ArchiveFile file) async {
+    final String workoutJson;
+    try {
+      workoutJson = utf8.decode(file.content);
+    } catch (e) {
+      print('Could not read ${file.name}: $e');
+      return const ImportInvalidJson();
+    }
+    return importWorkoutJson(workoutJson);
+  }
+
+  /// Returns `true` if [file] is a regular, non-hidden `.json` file
+  static bool _isJsonFile(ArchiveFile file) {
+    final baseName = file.name.split('/').last;
+    return file.isFile && !baseName.startsWith('.') && baseName.toLowerCase().endsWith('.json');
   }
 
   Future<ExportError?> exportWorkout(Workout workout) async {
@@ -78,7 +139,7 @@ class WorkoutBackupService {
     }
   }
 
-  Future<ExportError?> exportAllWorkouts() async {
+  Future<ExportError?> exportBulkWorkouts() async {
     final workouts = db.getAllWorkouts();
     if (workouts.isEmpty) return ExportError.empty;
 

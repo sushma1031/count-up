@@ -17,7 +17,7 @@ import '../test_app.dart';
 
 Future<int> _pumpScreen(WidgetTester tester, MockStorageService db, List<Exercise> exercises,
     {MockSettingsService? settings, int? breakSeconds}) async {
-  final workoutKey = await db.addWorkout(Workout('Workout', exercises, breakSeconds));
+  final workoutKey = (await db.addWorkout(Workout('Workout', exercises, breakSeconds)))!;
   await tester.pumpWidget(SettingsProvider(
     settings: settings ?? MockSettingsService(),
     child: localizedApp(ExercisesScreen(db: db, workoutKey: workoutKey)),
@@ -44,7 +44,8 @@ Future<void> _openRename(WidgetTester tester) async {
 Future<void> _renameTo(WidgetTester tester, String name) async {
   await _openRename(tester);
   await tester.enterText(find.byType(TextFormField), name);
-  await tester.tap(find.descendant(of: find.byType(WorkoutNameForm), matching: find.text('Save')));
+  await tester
+      .tap(find.descendant(of: find.byType(WorkoutNameForm<Workout>), matching: find.text('Save')));
   await tester.pumpAndSettle();
 }
 
@@ -120,7 +121,7 @@ void main() {
     await _renameTo(tester, 'Core');
 
     expect(db.getWorkout(workoutKey)!.name, 'Core');
-    expect(find.byType(WorkoutNameForm), findsNothing);
+    expect(find.byType(WorkoutNameForm<Workout>), findsNothing);
     expect(find.text('Core'), findsOneWidget);
   });
 
@@ -131,7 +132,7 @@ void main() {
     await _renameTo(tester, 'Legs');
 
     expect(find.text('Name already in use'), findsOneWidget);
-    expect(find.byType(WorkoutNameForm), findsOneWidget);
+    expect(find.byType(WorkoutNameForm<Workout>), findsOneWidget);
     expect(db.getWorkout(workoutKey)!.name, 'Workout');
   });
 
@@ -143,7 +144,7 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
-    expect(find.byType(WorkoutNameForm), findsNothing);
+    expect(find.byType(WorkoutNameForm<Workout>), findsNothing);
     expect(db.getWorkout(workoutKey)!.name, 'Workout');
   });
 

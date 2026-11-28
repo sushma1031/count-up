@@ -110,14 +110,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        content: WorkoutNameForm(
+        content: WorkoutNameForm<Workout>(
           initial: _w.name,
           label: l10n.renameWorkoutLabel,
           submitLabel: l10n.saveBtn,
           existingNames: widget.db.getAllWorkoutNames(),
           onSubmit: (name) async {
-            if (name != _w.name) await widget.db.updateWorkoutName(widget.workoutKey, name);
-            return null;
+            if (name == _w.name) return _w;
+            return widget.db.updateWorkoutName(widget.workoutKey, name);
           },
         ),
       ),
@@ -175,7 +175,6 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                 }
               },
               itemBuilder: (context) => <PopupMenuEntry<WorkoutAction>>[
-
                     PopupMenuItem<WorkoutAction>(
                       child: IconTextItem(
                         icon: Icons.download,

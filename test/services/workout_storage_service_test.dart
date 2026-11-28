@@ -65,7 +65,7 @@ Future<void> main() async {
 
   test('updates and clears workout break duration', () async {
     await db.clear();
-    final key = await db.addEmptyWorkout('Abs');
+    final key = (await db.addEmptyWorkout('Abs'))!;
     expect(db.getWorkout(key)!.breakSeconds, isNull);
 
     await db.updateWorkout(key, exercises: [], breakSeconds: 30);

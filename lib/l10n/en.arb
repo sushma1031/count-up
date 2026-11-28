@@ -32,17 +32,53 @@
   "discardBtn": "Discard",
   "deleteBtn": "Delete",
   "deleteAllBtn": "Delete All",
-  "importErrorFormat": "Invalid file format.",
-  "importErrorType": "One or more fields contain invalid or unexpected values.",
-  "importErrorUnknownExerciseType": "Unsupported exercise type: {type}",
-  "@importErrorUnknownExerciseType": {
+  "importErrorInvalidJson": "Invalid file format.",
+  "importErrorInvalidWorkoutData": "One or more fields contain invalid or unexpected values.",
+  "importErrorUnsupportedExerciseType": "Unsupported exercise type: {type}",
+  "@importErrorUnsupportedExerciseType": {
     "placeholders": {
       "type": {
         "type": "String"
       }
     }
   },
-  "importErrorUnknown": "Something went wrong while importing.",
+  "importErrorUnexpected": "Something went wrong while importing.",
+  "importErrorExerciseLimitExceeded": "Too many exercises (max {limit}): {count}",
+  "@importErrorExerciseLimitExceeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "importErrorInvalidArchive": "Not a valid ZIP file.",
+  "importBulkSuccess": "{count, plural, =1{Imported 1 workout} other{Imported {count} workouts}}",
+  "@importBulkSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importBulkNoWorkouts": "No workouts found in the file.",
+  "importBulkFailuresTitle": "Import Incomplete",
+  "importBulkFailuresMessage": "Imported {imported} of {total} workouts. The following files could not be imported:",
+  "@importBulkFailuresMessage": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "copyBtn": "Copy",
+  "copiedBtn": "Copied",
+  "closeBtn": "Close",
   "workoutExerciseLimitError": "Exercises limit reached: {limit}",
   "@workoutExerciseLimitError": {
     "placeholders": {
@@ -60,7 +96,8 @@
     }
   },
   "importWorkoutMenuItem": "Import Workout",
-  "exportAllMenuItem": "Export All",
+  "importBulkMenuItem": "Import Bulk",
+  "exportBulkMenuItem": "Export Bulk",
   "deleteAllMenuItem": "Delete All",
   "exportAllGenericError": "Error: Something went wrong.",
   "unsavedChangesTitle": "Unsaved Changes!",
@@ -88,6 +125,7 @@
   "exportMenuItem": "Export",
   "deleteWorkoutMenuItem": "Delete Workout",
   "workoutNameAlreadyInUse": "Name already in use",
+  "saveFailedError": "Could not save. Please try again.",
 
   "saveBtn": "Save",
   "nameRequired": "Please enter a name",

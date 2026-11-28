@@ -13,7 +13,7 @@ void main() {
 
     expect(find.text('Please enter a name'), findsOneWidget);
     expect(form.submitted, isEmpty);
-    expect(find.byType(WorkoutNameForm), findsOneWidget);
+    expect(find.byType(WorkoutNameForm<String>), findsOneWidget);
   });
 
   testWidgets('rejects a name already in use', (tester) async {
@@ -44,30 +44,68 @@ void main() {
 
     expect(form.submitted, ['Core']);
     expect(form.dialogResult, 'result:Core');
-    expect(find.byType(WorkoutNameForm), findsNothing);
+    expect(find.byType(WorkoutNameForm<String>), findsNothing);
+  });
+
+  testWidgets('stays open with an error when saving fails, and retries on submit', (tester) async {
+    final form = _FormHarness(failSave: true);
+    await form.pump(tester);
+
+    await _submit(tester, 'Core');
+
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+    expect(find.byType(WorkoutNameForm<String>), findsOneWidget);
+    expect(form.dialogResult, isNull);
+
+    form.failSave = false;
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(form.submitted, ['Core', 'Core']);
+    expect(form.dialogResult, 'result:Core');
+    expect(find.byType(WorkoutNameForm<String>), findsNothing);
+  });
+
+  testWidgets('keeps the save error while editing and clears it on the next submit',
+      (tester) async {
+    final form = _FormHarness(failSave: true);
+    await form.pump(tester);
+
+    await _submit(tester, 'Core');
+    await tester.enterText(find.byType(TextFormField), '');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save. Please try again.'), findsNothing);
+    expect(find.text('Please enter a name'), findsOneWidget);
   });
 }
 
 class _FormHarness {
   final String initial;
+  bool failSave;
   final submitted = <String>[];
   Object? dialogResult;
 
-  _FormHarness({this.initial = ''});
+  _FormHarness({this.initial = '', this.failSave = false});
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(localizedApp(const SizedBox()));
-    showDialog<Object?>(
+    showDialog<String>(
       context: tester.element(find.byType(SizedBox)),
       builder: (_) => AlertDialog(
-        content: WorkoutNameForm(
+        content: WorkoutNameForm<String>(
           initial: initial,
           label: 'Name',
           submitLabel: 'Submit',
           existingNames: const ['Abs', 'Legs'],
           onSubmit: (name) async {
             submitted.add(name);
-            return 'result:$name';
+            return failSave ? null : 'result:$name';
           },
         ),
       ),

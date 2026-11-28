@@ -78,14 +78,30 @@ void main() {
     expect(mockDB.writes, 0);
   });
 
+  testWidgets('adding a workout keeps the dialog open when DB save fails', (tester) async {
+    mockDB.failAdds = true;
+    await tester.pumpWidget(screen);
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Biceps');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget);
+    expect(find.byType(ExercisesScreen), findsNothing);
+    expect(mockDB.getAllWorkoutNames(), isNot(contains('Biceps')));
+  });
+
   testWidgets('clears workouts correctly', (tester) async {
     await tester.pumpWidget(screen);
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete All'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(DangerConfirmDialog), matching: find.text('Delete All')));
+    await tester.tap(
+        find.descendant(of: find.byType(DangerConfirmDialog), matching: find.text('Delete All')));
     await tester.pumpAndSettle();
     expect(find.byType(WorkoutCard), findsNothing);
   });

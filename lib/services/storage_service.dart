@@ -12,9 +12,9 @@ abstract class StorageService<T> {
   List<String> getAllWorkoutNames();
   Workout? getWorkout(int key);
   List<Exercise> getWorkoutExercises(int key);
-  Future<int> addEmptyWorkout(String name);
+  Future<int?> addEmptyWorkout(String name);
   Future<int> addManyEmptyWorkouts(List<String> names);
-  Future<int> addWorkout(Workout workout);
+  Future<int?> addWorkout(Workout workout);
   Future<int> addManyWorkouts(List<Workout> workouts);
   Future<Workout?> updateWorkoutName(int key, String name);
   Future<Workout?> addWorkoutExercises(int key, List<Exercise> toAdd);

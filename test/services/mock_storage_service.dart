@@ -22,6 +22,8 @@ class MockStorageService implements StorageService<List<Workout>> {
   /// direct modifications of the map.
   int writes = 0;
 
+  bool failAdds = false;
+
   int get size => workoutsMap.length;
 
   Future<void> loadData() async {
@@ -72,16 +74,20 @@ class MockStorageService implements StorageService<List<Workout>> {
     return workoutsMap[key]!.exercises;
   }
 
-  Future<int> addEmptyWorkout(String name) async {
+  Future<int?> addEmptyWorkout(String name) async {
     return addWorkout(Workout(name, []));
   }
 
   Future<int> addManyEmptyWorkouts(List<String> names) async {
-    for (String name in names) await addEmptyWorkout(name);
-    return Future.value(names.length);
+    var added = 0;
+    for (String name in names) {
+      if (await addEmptyWorkout(name) != null) added++;
+    }
+    return added;
   }
 
-  Future<int> addWorkout(Workout wkt) async {
+  Future<int?> addWorkout(Workout wkt) async {
+    if (failAdds) return null;
     writes++;
     final key = _add(wkt);
     _notify();
@@ -89,8 +95,11 @@ class MockStorageService implements StorageService<List<Workout>> {
   }
 
   Future<int> addManyWorkouts(List<Workout> wkts) async {
-    for (Workout wkt in wkts) await addWorkout(wkt);
-    return Future.value(wkts.length);
+    var added = 0;
+    for (Workout wkt in wkts) {
+      if (await addWorkout(wkt) != null) added++;
+    }
+    return added;
   }
 
   Future<Workout?> updateWorkoutName(int key, String name) async {
