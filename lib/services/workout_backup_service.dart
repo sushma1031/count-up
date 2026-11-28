@@ -143,22 +143,14 @@ class WorkoutBackupService {
     final workouts = db.getAllWorkouts();
     if (workouts.isEmpty) return ExportError.empty;
 
-    Directory tempDir;
     try {
-      tempDir = await getApplicationDocumentsDirectory();
-    } on MissingPlatformDirectoryException catch (e) {
-      print('Could not access temporary directory: $e');
-      return ExportError.platform;
-    }
-
-    final zipData = buildWorkoutsZipBytes(workouts);
-    try {
+      final tempDir = await getTemporaryDirectory();
+      final zipData = buildWorkoutsZipBytes(workouts);
       final file = File('${tempDir.path}/${generateBackupFilename("count-up")}.zip');
       await file.writeAsBytes(zipData);
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: 'application/zip')]),
       );
-      await file.delete();
       return null;
     } on FileSystemException catch (e) {
       print('File system error: $e');
