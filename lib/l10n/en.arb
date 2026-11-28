@@ -10,9 +10,14 @@
   "settingsTitle": "Settings",
   "settingsNotPersistedWarning": "Settings could not be loaded and won't be saved during this session.",
   "preWorkoutCountdownLabel": "Pre-workout countdown",
+  "breakDurationLabel": "Break",
+  "breakBetweenExercisesLabel": "Break between exercises",
+  "breakDurationDefaultHint": "Default",
+
+  "soundSettingLabel": "Sound",
   "workoutNoLongerAvailable": "Error: Workout no longer available.",
   "dangerZoneTitle": "Danger Zone",
-  "confirmDeleteWorkouts": "Are you sure you want to delete {count} workouts? This action is irreversible.",
+  "confirmDeleteWorkouts": "{count, plural, =1{Are you sure you want to delete 1 workout?} other{Are you sure you want to delete {count} workouts?}} This action is irreversible.",
   "@confirmDeleteWorkouts": {
     "placeholders": {
       "count": {
@@ -20,19 +25,67 @@
       }
     }
   },
-  "yesBtn": "Yes",
-  "noBtn": "No",
-  "importErrorFormat": "Invalid file format.",
-  "importErrorType": "One or more fields contain invalid or unexpected values.",
-  "importErrorUnknownExerciseType": "Unsupported exercise type: {type}",
-  "@importErrorUnknownExerciseType": {
+
+  "stayBtn": "Stay",
+  "exitBtn": "Exit",
+  "cancelBtn": "Cancel",
+  "discardBtn": "Discard",
+  "deleteBtn": "Delete",
+  "deleteCountBtn": "Delete {count}",
+  "@deleteCountBtn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importErrorInvalidJson": "Invalid file format.",
+  "importErrorInvalidWorkoutData": "One or more fields contain invalid or unexpected values.",
+  "importErrorUnsupportedExerciseType": "Unsupported exercise type: {type}",
+  "@importErrorUnsupportedExerciseType": {
     "placeholders": {
       "type": {
         "type": "String"
       }
     }
   },
-  "importErrorUnknown": "Something went wrong while importing.",
+  "importErrorUnexpected": "Something went wrong while importing.",
+  "importErrorExerciseLimitExceeded": "Too many exercises (max {limit}): {count}",
+  "@importErrorExerciseLimitExceeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "importErrorInvalidArchive": "Not a valid ZIP file.",
+  "importBulkSuccess": "{count, plural, =1{Imported 1 workout} other{Imported {count} workouts}}",
+  "@importBulkSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importBulkNoWorkouts": "No workouts found in the file.",
+  "importBulkFailuresTitle": "Import Incomplete",
+  "importBulkFailuresMessage": "Imported {imported} of {total} workouts. The following files could not be imported:",
+  "@importBulkFailuresMessage": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "copyBtn": "Copy",
+  "copiedBtn": "Copied",
+  "closeBtn": "Close",
   "workoutExerciseLimitError": "Exercises limit reached: {limit}",
   "@workoutExerciseLimitError": {
     "placeholders": {
@@ -50,8 +103,21 @@
     }
   },
   "importWorkoutMenuItem": "Import Workout",
-  "exportAllMenuItem": "Export All",
-  "deleteAllMenuItem": "Delete All",
+  "importBulkMenuItem": "Import Bulk",
+  "exportBulkMenuItem": "Export Bulk",
+  "deleteWorkoutsMenuItem": "Delete Workouts",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAllTooltip": "Select all",
+  "clearSelectionTooltip": "Clear selection",
+  "exitSelectionTooltip": "Cancel selection",
+  "deleteSelectedTooltip": "Delete selected",
   "exportAllGenericError": "Error: Something went wrong.",
   "unsavedChangesTitle": "Unsaved Changes!",
   "discardChangesConfirm": "Are you sure you want to discard all changes?",
@@ -78,6 +144,7 @@
   "exportMenuItem": "Export",
   "deleteWorkoutMenuItem": "Delete Workout",
   "workoutNameAlreadyInUse": "Name already in use",
+  "saveFailedError": "Could not save. Please try again.",
 
   "saveBtn": "Save",
   "nameRequired": "Please enter a name",
@@ -98,10 +165,13 @@
   },
   "lastOne": "Last one!",
   "previousTooltip": "Previous",
-  "pauseResumeTooltip": "Pause/Resume",
+  "restartTooltip": "Restart",
+  "pauseTooltip": "Pause",
+  "resumeTooltip": "Resume",
   "nextTooltip": "Next",
   "doneTooltip": "Done",
   "timerScreenTitle": "Timer",
+  "breakName": "Break",
   "startWorkoutTooltip": "Start workout",
   "addExercisesBtn": "Add Exercises",
   "workoutCompleteMessage1": "You did something today that your future self will be thankful for!",

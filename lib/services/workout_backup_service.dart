@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -18,14 +20,14 @@ class WorkoutBackupService {
   WorkoutBackupService(this.db);
 
   Future<ImportResult> importWorkout() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
-    if (result == null) {
-      return const ImportResult.cancelled();
+    if (picked == null) {
+      return const ImportCancelled();
     }
-    File file = File(result.files.single.path!);
+    File file = File(picked.path!);
     String workoutJson = await file.readAsString();
     return importWorkoutJson(workoutJson);
   }
@@ -33,25 +35,84 @@ class WorkoutBackupService {
   Future<ImportResult> importWorkoutJson(String workoutJson) async {
     try {
       var workout = importFromJson(workoutJson);
-      if (workout.exercises.length > maxExercisesPerWorkout) {
-        return const ImportResult.failure(ImportError.exerciseLimit);
+      final exerciseCount = workout.exercises.length;
+      if (exerciseCount > maxExercisesPerWorkout) {
+        return ImportExerciseLimitExceeded(count: exerciseCount, limit: maxExercisesPerWorkout);
       }
-      workout.name =
-          getUniqueWorkoutName(db.getAllWorkoutNames(), workout.name);
-      return ImportResult.success(await db.addWorkout(workout));
+      workout.name = getUniqueWorkoutName(db.getAllWorkoutNames(), workout.name);
+      final workoutKey = await db.addWorkout(workout);
+      if (workoutKey == null) return const ImportUnexpectedError();
+      return ImportSuccess(workoutKey);
     } on UnknownExerciseTypeException catch (e) {
       print('Unknown exercise type: $e');
-      return ImportResult.unknownExerciseType(e.type);
+      return ImportUnsupportedExerciseType(e.type);
     } on FormatException catch (e) {
       print('Invalid JSON: $e');
-      return const ImportResult.failure(ImportError.format);
+      return const ImportInvalidJson();
     } on TypeError catch (e) {
       print('Type error: $e');
-      return const ImportResult.failure(ImportError.type);
+      return const ImportInvalidWorkout();
     } catch (e) {
       print('Unexpected error: $e');
-      return const ImportResult.failure(ImportError.unknown);
+      return const ImportUnexpectedError();
     }
+  }
+
+  Future<ImportBulkResult> importBulkWorkouts() async {
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['zip'],
+    );
+    if (picked == null) {
+      return const ImportBulkCancelled();
+    }
+    try {
+      final zipBytes = await File(picked.path!).readAsBytes();
+      return await importBulkWorkoutsZip(zipBytes);
+    } on FileSystemException catch (e) {
+      print('File system error: $e');
+      return const ImportBulkFailure(ImportUnexpectedError());
+    }
+  }
+
+  /// Imports all valid workout files from the provided zipfile.
+  Future<ImportBulkResult> importBulkWorkoutsZip(List<int> zipBytes) async {
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeBytes(zipBytes);
+    } catch (e) {
+      print('Invalid ZIP: $e');
+      return const ImportBulkFailure(ImportInvalidArchive());
+    }
+
+    var importedCount = 0;
+    final failures = <FileImportFailure>[];
+    for (final file in archive.files.where(_isJsonFile)) {
+      final result = await _importArchiveFile(file);
+      if (result is ImportFailure) {
+        failures.add(FileImportFailure(file.name, result));
+      } else {
+        importedCount++;
+      }
+    }
+    return ImportBulkCompleted(importedCount, failures);
+  }
+
+  Future<ImportResult> _importArchiveFile(ArchiveFile file) async {
+    final String workoutJson;
+    try {
+      workoutJson = utf8.decode(file.content);
+    } catch (e) {
+      print('Could not read ${file.name}: $e');
+      return const ImportInvalidJson();
+    }
+    return importWorkoutJson(workoutJson);
+  }
+
+  /// Returns `true` if [file] is a regular, non-hidden `.json` file
+  static bool _isJsonFile(ArchiveFile file) {
+    final baseName = file.name.split('/').last;
+    return file.isFile && !baseName.startsWith('.') && baseName.toLowerCase().endsWith('.json');
   }
 
   Future<ExportError?> exportWorkout(Workout workout) async {
@@ -64,7 +125,7 @@ class WorkoutBackupService {
       final file = File('${tempDir.path}/$backupFileName.json');
       await file.writeAsString(workoutJson);
 
-      await Share.shareXFiles([XFile(file.path)]);
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
       return null;
     } on FileSystemException catch (e) {
       print('File system error: $e');
@@ -78,24 +139,18 @@ class WorkoutBackupService {
     }
   }
 
-  Future<ExportError?> exportAllWorkouts() async {
+  Future<ExportError?> exportBulkWorkouts() async {
     final workouts = db.getAllWorkouts();
     if (workouts.isEmpty) return ExportError.empty;
 
-    Directory tempDir;
     try {
-      tempDir = await getApplicationDocumentsDirectory();
-    } on MissingPlatformDirectoryException catch (e) {
-      print('Could not access temporary directory: $e');
-      return ExportError.platform;
-    }
-
-    final zipData = buildWorkoutsZipBytes(workouts);
-    try {
+      final tempDir = await getTemporaryDirectory();
+      final zipData = buildWorkoutsZipBytes(workouts);
       final file = File('${tempDir.path}/${generateBackupFilename("count-up")}.zip');
       await file.writeAsBytes(zipData);
-      await Share.shareXFiles([XFile(file.path, mimeType: 'application/zip')]);
-      await file.delete();
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path, mimeType: 'application/zip')]),
+      );
       return null;
     } on FileSystemException catch (e) {
       print('File system error: $e');

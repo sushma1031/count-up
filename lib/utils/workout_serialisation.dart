@@ -16,11 +16,20 @@ Workout importFromJson(String json) {
 
 List<int> buildWorkoutsZipBytes(List<Workout> workouts) {
   final archive = Archive();
+  final usedNames = <String>{};
   for (final workout in workouts) {
     final workoutJson = exportJson(workout);
-    final backupFileName =
+    final baseName =
         generateBackupFilename(workout.name, withDate: false);
-    archive.addFile(ArchiveFile.string('$backupFileName.json', workoutJson));
+    var fileName = baseName;
+    var suffix = 1;
+
+    // Archive replaces entries with the same name, so distinct workout names
+    // that result in the same slug would be dropped.
+    while (!usedNames.add(fileName)) {
+      fileName = '$baseName-${suffix++}';
+    }
+    archive.addFile(ArchiveFile.string('$fileName.json', workoutJson));
   }
   return ZipEncoder().encodeBytes(archive);
 }

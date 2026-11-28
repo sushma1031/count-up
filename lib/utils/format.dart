@@ -2,6 +2,10 @@
 
 import 'package:intl/intl.dart';
 
+final _illegalFilenameChars = RegExp(r'[\\/:*?"<>|]');
+final _whitespace = RegExp(r'\s+');
+final _leadingDots = RegExp(r'^\.+');
+
 String formatDuration(Duration d) {
   if (d.inMinutes == 0) return d.inSeconds.toString();
   int seconds = d.inSeconds - (d.inMinutes * Duration.secondsPerMinute);
@@ -9,11 +13,14 @@ String formatDuration(Duration d) {
 }
 
 String generateBackupFilename(String name, {bool withDate = true}) {
-  final illegalChars = RegExp(r'[\\/:*?"<>|]');
-  final sanitisedSlug = name
+  var sanitisedSlug = name
       .toLowerCase()
-      .replaceAll(illegalChars, '')
-      .replaceAll(RegExp(r'\s+'), '-');
+      .replaceAll(_illegalFilenameChars, '')
+      .replaceAll(_whitespace, '-')
+      .replaceFirst(_leadingDots, '');
+
+  if (sanitisedSlug.isEmpty) sanitisedSlug = 'workout';
+
   if (!withDate) {
     return sanitisedSlug;
   }

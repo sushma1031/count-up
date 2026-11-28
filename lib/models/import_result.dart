@@ -1,28 +1,69 @@
-enum ImportError { format, type, unknownExerciseType, exerciseLimit, unknown }
+/// Outcome of a workout import.
+sealed class ImportResult {
+  const ImportResult();
+}
 
-/// Represents the outcome of a workout import.
-///
-/// Contains [workoutKey] on success, [error] on failure, or neither
-/// if the user cancelled the file selection. [unknownExerciseType] is set
-/// only when [error] is [ImportError.unknownExerciseType].
-///
-/// TODO: Migrate to Dart 3 [Result] class.
-class ImportResult {
-  final int? workoutKey;
-  final ImportError? error;
-  final String? unknownExerciseType;
+final class ImportSuccess extends ImportResult {
+  final int workoutKey;
+  const ImportSuccess(this.workoutKey);
+}
 
-  const ImportResult.success(int this.workoutKey)
-      : error = null,
-        unknownExerciseType = null;
-  const ImportResult.failure(ImportError this.error)
-      : workoutKey = null,
-        unknownExerciseType = null;
-  const ImportResult.unknownExerciseType(String this.unknownExerciseType)
-      : error = ImportError.unknownExerciseType,
-        workoutKey = null;
-  const ImportResult.cancelled()
-      : workoutKey = null,
-        error = null,
-        unknownExerciseType = null;
+final class ImportCancelled extends ImportResult {
+  const ImportCancelled();
+}
+
+sealed class ImportFailure extends ImportResult {
+  const ImportFailure();
+}
+
+final class ImportInvalidJson extends ImportFailure {
+  const ImportInvalidJson();
+}
+
+final class ImportInvalidWorkout extends ImportFailure {
+  const ImportInvalidWorkout();
+}
+
+final class ImportExerciseLimitExceeded extends ImportFailure {
+  final int count;
+  final int limit;
+  const ImportExerciseLimitExceeded({required this.count, required this.limit});
+}
+
+final class ImportUnsupportedExerciseType extends ImportFailure {
+  final String type;
+  const ImportUnsupportedExerciseType(this.type);
+}
+
+final class ImportInvalidArchive extends ImportFailure {
+  const ImportInvalidArchive();
+}
+
+final class ImportUnexpectedError extends ImportFailure {
+  const ImportUnexpectedError();
+}
+
+sealed class ImportBulkResult {
+  const ImportBulkResult();
+}
+
+final class ImportBulkCompleted extends ImportBulkResult {
+  final int importedCount;
+  final List<FileImportFailure> failures;
+  const ImportBulkCompleted(this.importedCount, this.failures);
+}
+
+final class ImportBulkCancelled extends ImportBulkResult {
+  const ImportBulkCancelled();
+}
+
+final class ImportBulkFailure extends ImportBulkResult {
+  final ImportFailure reason;
+  const ImportBulkFailure(this.reason);
+}
+
+final class FileImportFailure {
+  final String fileName;
+  final ImportFailure reason;
+  const FileImportFailure(this.fileName, this.reason);
 }
